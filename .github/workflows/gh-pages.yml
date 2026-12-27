@@ -97,9 +97,8 @@ jobs:
         run: pnpm install
       - name: Build
         env:
-          REPO_NAME: ${{ github.event.repository.name }}
           VITE_MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
-        run: PATH_PREFIX=/$REPO_NAME pnpm build
+        run: pnpm build
 
       - name: Add static entry points for browser routes
         run: |
