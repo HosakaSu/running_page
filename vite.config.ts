@@ -20,6 +20,7 @@ export default defineConfig({
       name: 'config-default-theme-html',
       transformIndexHtml(html) {
         let theme = 'dark';
+        let palette = 'midnight';
         try {
           const yamlText = fs.readFileSync(
             path.resolve(process.cwd(), './config.yml'),
@@ -34,10 +35,23 @@ export default defineConfig({
           ) {
             theme = match[1];
           }
+          const paletteMatch = yamlText.match(
+            /^color_palette\s*:\s*['"]?([a-z]+)['"]?/m
+          );
+          if (
+            paletteMatch &&
+            ['midnight', 'terracotta', 'aurora', 'cyber'].includes(
+              paletteMatch[1]
+            )
+          ) {
+            palette = paletteMatch[1];
+          }
         } catch {
-          // Fall back to dark when config.yml is missing or unreadable
+          // Fall back to defaults when config.yml is missing or unreadable
         }
-        return html.replaceAll('__DEFAULT_THEME__', theme);
+        return html
+          .replaceAll('__DEFAULT_THEME__', theme)
+          .replaceAll('__DEFAULT_PALETTE__', palette);
       },
     },
     activitiesSplitPlugin(ROOT_DIR),

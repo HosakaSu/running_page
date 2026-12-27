@@ -1,4 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  COLOR_PALETTES,
+  type ColorPaletteId,
+  type MapThemePalette,
+} from './colorPalette';
 
 interface StyleLayer {
   id: string;
@@ -15,100 +20,19 @@ export interface BrandStyleSpec {
   [key: string]: unknown;
 }
 
-interface Palette {
-  bg: string;
-  water: string;
-  building: string;
-  buildingOutline: string;
-  roadMajor: string;
-  roadMid: string;
-  roadMinor: string;
-  roadService: string;
-  roadPath: string;
-  caseMajor: string;
-  caseMinor: string;
-  tunnelFill: string;
-  tunnelCase: string;
-  rail: string;
-  railDash: string;
-  aeroway: string;
-  borderStrong: string;
-  borderWeak: string;
-  labelPrimary: string;
-  labelSecondary: string;
-  labelCountry: string;
-  labelRoad: string;
-  labelWater: string;
-  labelPoi: string;
-  halo: string;
-}
-
-const DARK_PALETTE: Palette = {
-  bg: '#171717',
-  water: '#222222',
-  building: '#1e1e1e',
-  buildingOutline: '#181818',
-  roadMajor: '#3d3d3d',
-  roadMid: '#333333',
-  roadMinor: '#2b2b2b',
-  roadService: '#252525',
-  roadPath: '#232323',
-  caseMajor: '#1d1d1d',
-  caseMinor: '#181818',
-  tunnelFill: '#262626',
-  tunnelCase: '#171717',
-  rail: '#262626',
-  railDash: '#1e1e1e',
-  aeroway: '#202020',
-  borderStrong: '#3a3a3a',
-  borderWeak: '#282828',
-  labelPrimary: '#b8b8b8',
-  labelSecondary: '#969696',
-  labelCountry: '#747474',
-  labelRoad: '#6e6e6e',
-  labelWater: '#555555',
-  labelPoi: '#5c5c5c',
-  halo: 'rgba(23, 23, 23, 0.88)',
-};
-
-const LIGHT_PALETTE: Palette = {
-  bg: '#f5f5f5',
-  water: '#e6e6e6',
-  building: '#ebebeb',
-  buildingOutline: '#e4e4e4',
-  roadMajor: '#ffffff',
-  roadMid: '#ffffff',
-  roadMinor: '#ffffff',
-  roadService: '#fbfbfb',
-  roadPath: '#eeeeee',
-  caseMajor: '#dcdcdc',
-  caseMinor: '#e4e4e4',
-  tunnelFill: '#f2f2f2',
-  tunnelCase: '#f5f5f5',
-  rail: '#d0d0d0',
-  railDash: '#c4c4c4',
-  aeroway: '#e8e8e8',
-  borderStrong: '#c4c4c4',
-  borderWeak: '#dcdcdc',
-  labelPrimary: '#3d3d3d',
-  labelSecondary: '#5e5e5e',
-  labelCountry: '#8a8a8a',
-  labelRoad: '#8f8f8f',
-  labelWater: '#8c8c8c',
-  labelPoi: '#929292',
-  halo: '#f5f5f5',
-};
-
 const BASE_STYLE_URLS = {
   dark: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
   light: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
 } as const;
 
-const stylePromises = new Map<string, Promise<BrandStyleSpec>>();
-const resolvedStyles = new Map<string, BrandStyleSpec>();
+const rawStylePromises = new Map<string, Promise<BrandStyleSpec>>();
+const rawResolvedStyles = new Map<string, BrandStyleSpec>();
+const builtStyleCache = new Map<string, BrandStyleSpec>();
 
-function buildBrandStyle(raw: BrandStyleSpec, dark: boolean): BrandStyleSpec {
-  const p = dark ? DARK_PALETTE : LIGHT_PALETTE;
+function buildBrandStyle(
+  raw: BrandStyleSpec,
+  p: MapThemePalette
+): BrandStyleSpec {
   const spec = structuredClone(raw);
   const layers: StyleLayer[] = [];
 
@@ -202,7 +126,12 @@ function buildBrandStyle(raw: BrandStyleSpec, dark: boolean): BrandStyleSpec {
   return { ...spec, layers };
 }
 
-export function fallbackBrandMapStyle(dark: boolean): BrandStyleSpec {
+export function fallbackBrandMapStyle(
+  dark: boolean,
+  paletteId: ColorPaletteId = 'midnight'
+): BrandStyleSpec {
+  const paletteDef = COLOR_PALETTES[paletteId] ?? COLOR_PALETTES.midnight;
+  const mapPalette = dark ? paletteDef.mapDark : paletteDef.mapLight;
   return {
     version: 8,
     sources: {},
@@ -210,7 +139,7 @@ export function fallbackBrandMapStyle(dark: boolean): BrandStyleSpec {
       {
         id: 'background',
         type: 'background',
-        paint: { 'background-color': dark ? '#171717' : '#f5f5f5' },
+        paint: { 'background-color': mapPalette.bg },
       },
     ],
   };
@@ -239,8 +168,8 @@ function resolveMapboxResources(style: BrandStyleSpec, url: string) {
   }
 }
 
-export function loadBrandMapStyle(url: string): Promise<BrandStyleSpec> {
-  const pending = stylePromises.get(url);
+function loadRawStyle(url: string): Promise<BrandStyleSpec> {
+  const pending = rawStylePromises.get(url);
   if (pending) return pending;
 
   const request = (async () => {
@@ -258,9 +187,6 @@ export function loadBrandMapStyle(url: string): Promise<BrandStyleSpec> {
         if (url.startsWith('https://api.mapbox.com/styles/v1/')) {
           resolveMapboxResources(raw, url);
         }
-        // Only the built-in CARTO styles use the layer IDs in our palette.
-        if (url === BASE_STYLE_URLS.dark) return buildBrandStyle(raw, true);
-        if (url === BASE_STYLE_URLS.light) return buildBrandStyle(raw, false);
         return raw;
       } catch (error) {
         lastError = error;
@@ -269,37 +195,69 @@ export function loadBrandMapStyle(url: string): Promise<BrandStyleSpec> {
     throw lastError;
   })();
 
-  stylePromises.set(url, request);
+  rawStylePromises.set(url, request);
   request.then(
     (style) => {
-      if (stylePromises.get(url) === request) resolvedStyles.set(url, style);
+      if (rawStylePromises.get(url) === request)
+        rawResolvedStyles.set(url, style);
     },
     () => {
-      if (stylePromises.get(url) === request) stylePromises.delete(url);
+      if (rawStylePromises.get(url) === request) rawStylePromises.delete(url);
     }
   );
   return request;
 }
 
+function getThemedStyle(
+  raw: BrandStyleSpec,
+  url: string,
+  dark: boolean,
+  paletteId: ColorPaletteId
+): BrandStyleSpec {
+  // Only the built-in CARTO styles use the layer IDs in our palette.
+  if (url !== BASE_STYLE_URLS.dark && url !== BASE_STYLE_URLS.light) {
+    return raw;
+  }
+  const cacheKey = `${url}:${paletteId}:${dark ? 'dark' : 'light'}`;
+  const cached = builtStyleCache.get(cacheKey);
+  if (cached) return cached;
+  const paletteDef = COLOR_PALETTES[paletteId] ?? COLOR_PALETTES.midnight;
+  const built = buildBrandStyle(
+    raw,
+    dark ? paletteDef.mapDark : paletteDef.mapLight
+  );
+  builtStyleCache.set(cacheKey, built);
+  return built;
+}
+
+export async function loadBrandMapStyle(
+  url: string,
+  paletteId: ColorPaletteId = 'midnight'
+): Promise<BrandStyleSpec> {
+  const raw = await loadRawStyle(url);
+  return getThemedStyle(raw, url, url === BASE_STYLE_URLS.dark, paletteId);
+}
+
 export function useBrandMapStyle(
   dark: boolean,
-  url: string = BASE_STYLE_URLS[dark ? 'dark' : 'light']
+  url: string = BASE_STYLE_URLS[dark ? 'dark' : 'light'],
+  paletteId: ColorPaletteId = 'midnight'
 ) {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{
     url: string;
-    style: BrandStyleSpec | null;
+    raw: BrandStyleSpec | null;
     error: Error | null;
   } | null>(null);
 
   useEffect(() => {
     let active = true;
-    loadBrandMapStyle(url).then(
-      (style) => {
-        if (active) setResult({ url, style, error: null });
+    loadRawStyle(url).then(
+      (raw) => {
+        if (active) setResult({ url, raw, error: null });
       },
       (error) => {
-        if (active) setResult({ url, style: null, error });
+        if (active) setResult({ url, raw: null, error });
       }
     );
     return () => {
@@ -308,15 +266,25 @@ export function useBrandMapStyle(
   }, [url, attempt]);
 
   function retry() {
-    stylePromises.delete(url);
-    resolvedStyles.delete(url);
+    rawStylePromises.delete(url);
+    rawResolvedStyles.delete(url);
+    for (const key of builtStyleCache.keys()) {
+      if (key.startsWith(`${url}:`)) builtStyleCache.delete(key);
+    }
     setResult(null);
     setAttempt((value) => value + 1);
   }
 
+  const raw =
+    result?.url === url ? result.raw : (rawResolvedStyles.get(url) ?? null);
+
+  const style = useMemo(
+    () => (raw ? getThemedStyle(raw, url, dark, paletteId) : null),
+    [raw, url, dark, paletteId]
+  );
+
   return {
-    style:
-      result?.url === url ? result.style : (resolvedStyles.get(url) ?? null),
+    style,
     error: result?.url === url ? result.error : null,
     retry,
   };

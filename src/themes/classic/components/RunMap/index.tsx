@@ -41,6 +41,7 @@ import {
   fallbackBrandMapStyle,
   useBrandMapStyle,
 } from '../../../../core/mapStyle';
+import { useColorPalette } from '../../../../core/colorPalette';
 import { RouteAnimator } from '../../utils/routeAnimation';
 import RunMarker from './RunMarker';
 import RunMapButtons from './RunMapButtons';
@@ -110,6 +111,7 @@ const RunMap = ({
   const [mapError, setMapError] = useState(false);
   const isOverview = tour?.selectedIndex === null;
   const { theme } = useTheme();
+  const { palette } = useColorPalette();
   const styleUrl = getMapStyle(
     MAP_TILE_VENDOR,
     getMapThemeFromCurrentTheme(theme),
@@ -119,10 +121,10 @@ const RunMap = ({
     style: brandMapStyle,
     error: styleError,
     retry,
-  } = useBrandMapStyle(theme === 'dark', styleUrl);
+  } = useBrandMapStyle(theme === 'dark', styleUrl, palette);
   const fallbackMapStyle = useMemo(
-    () => fallbackBrandMapStyle(theme === 'dark'),
-    [theme]
+    () => fallbackBrandMapStyle(theme === 'dark', palette),
+    [theme, palette]
   );
   const mapStyle = (brandMapStyle ?? fallbackMapStyle) as React.ComponentProps<
     typeof MapGL

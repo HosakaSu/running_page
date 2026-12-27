@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 export interface BarChartDatum {
   label: string | number;
@@ -53,6 +53,8 @@ export const SimpleBarChart = memo(function SimpleBarChart({
   height = 160,
 }: SimpleBarChartProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const gradientId = useId();
+  const useAccentGradient = barColor === 'var(--color-accent)';
   const [measuredWidth, setMeasuredWidth] = useState(520);
   const [pointerIdx, setPointerIdx] = useState<number | null>(null);
   const [focusedIdx, setFocusedIdx] = useState<number | null>(null);
@@ -127,6 +129,18 @@ export const SimpleBarChart = memo(function SimpleBarChart({
         viewBox={`0 0 ${VB_W} ${VB_H}`}
         className="block h-full w-full overflow-visible"
       >
+        {useAccentGradient && (
+          <defs>
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--color-accent)" />
+              <stop
+                offset="100%"
+                stopColor="var(--color-accent-2, var(--color-accent))"
+                stopOpacity="0.82"
+              />
+            </linearGradient>
+          </defs>
+        )}
         {/* Horizontal gridlines + Y ticks */}
         {ticks.map((tick) => {
           const y = PAD_T + plotH - (tick / max) * plotH;
@@ -186,7 +200,8 @@ export const SimpleBarChart = memo(function SimpleBarChart({
                   width={barW}
                   height={h}
                   rx={Math.min(4, barW / 2)}
-                  fill={barColor}
+                  fill={useAccentGradient ? `url(#${gradientId})` : barColor}
+                  opacity={hoveredIdx === null || isHovered ? 1 : 0.65}
                 />
               )}
               {showLabel && (

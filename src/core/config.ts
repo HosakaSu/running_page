@@ -16,6 +16,7 @@ export interface GoalConfig {
 interface AppConfig {
   locale: Locale;
   theme: 'light' | 'dark' | 'system';
+  color_palette?: string;
   theme_preset: string;
   goals: Record<string, GoalConfig>;
   avatar?: string;
@@ -27,6 +28,7 @@ const config = rawConfig as unknown as AppConfig;
 export const DEFAULT_LOCALE: Locale = config.locale ?? 'zh';
 export const DEFAULT_THEME: 'light' | 'dark' | 'system' =
   config.theme ?? 'dark';
+export const DEFAULT_COLOR_PALETTE: string = config.color_palette ?? 'midnight';
 export const THEME_PRESET: string = config.theme_preset ?? 'dashboard';
 export const GOALS: Record<string, GoalConfig> = config.goals ?? {};
 export const DEFAULT_GOAL: GoalConfig = GOALS.all ?? {

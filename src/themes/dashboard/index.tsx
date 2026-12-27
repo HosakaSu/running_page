@@ -243,8 +243,16 @@ function Dashboard() {
         )}
       </Suspense>
 
-      <footer className="border-t border-[var(--color-border)] py-6 text-center text-sm text-[var(--color-muted)]">
-        &copy; {currentYear} Running Page 3.0
+      <footer className="border-t border-[var(--color-border)]/70 py-6 text-center text-xs text-[var(--color-muted)]">
+        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-center gap-2 px-4">
+          <span>&copy; {currentYear} HosakaSu · Running Page</span>
+          <span aria-hidden="true" className="opacity-40">
+            ·
+          </span>
+          <span className="font-mono text-[11px] opacity-75">
+            {activities.length.toLocaleString()} {t('runs')}
+          </span>
+        </div>
       </footer>
     </div>
   );

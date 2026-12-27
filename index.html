@@ -16,7 +16,7 @@
           }
         }
 
-        // Apply theme before first paint (mirrors src/core/theme.tsx).
+        // Apply theme & color palette before first paint (mirrors src/core/theme.tsx & colorPalette.tsx).
         try {
           var theme = localStorage.getItem('theme');
           if (theme !== 'light' && theme !== 'dark') {
@@ -29,24 +29,65 @@
               theme = configTheme === 'light' ? 'light' : 'dark';
             }
           }
+          var validPalettes = ['midnight', 'terracotta', 'aurora', 'cyber'];
+          var urlPalette = new URLSearchParams(window.location.search).get(
+            'palette'
+          );
+          var palette =
+            validPalettes.indexOf(urlPalette) !== -1
+              ? urlPalette
+              : localStorage.getItem('color-palette');
+          if (validPalettes.indexOf(palette) === -1) {
+            palette = '__DEFAULT_PALETTE__';
+            if (validPalettes.indexOf(palette) === -1) palette = 'midnight';
+          }
           var root = document.documentElement;
           root.classList.remove('light', 'dark');
           root.classList.add(theme);
           root.setAttribute('data-theme', theme);
+          root.setAttribute('data-palette', palette);
           root.style.colorScheme = theme;
         } catch (e) {
           document.documentElement.classList.add('dark');
           document.documentElement.setAttribute('data-theme', 'dark');
+          document.documentElement.setAttribute('data-palette', 'midnight');
         }
       })();
     </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
     <style>
       :root {
-        --boot-bg: #171717;
+        --boot-bg: #0a101a;
+      }
+      html[data-palette='terracotta'] {
+        --boot-bg: #14100e;
+      }
+      html[data-palette='aurora'] {
+        --boot-bg: #0c0e1a;
+      }
+      html[data-palette='cyber'] {
+        --boot-bg: #101214;
       }
       html.light,
       html[data-theme='light'] {
-        --boot-bg: #f5f5f5;
+        --boot-bg: #f2f6fa;
+      }
+      html.light[data-palette='terracotta'],
+      html[data-theme='light'][data-palette='terracotta'] {
+        --boot-bg: #f7f3ec;
+      }
+      html.light[data-palette='aurora'],
+      html[data-theme='light'][data-palette='aurora'] {
+        --boot-bg: #f4f5fb;
+      }
+      html.light[data-palette='cyber'],
+      html[data-theme='light'][data-palette='cyber'] {
+        --boot-bg: #f3f4f2;
       }
       html,
       body {
@@ -54,12 +95,19 @@
         min-height: 100%;
         background: var(--boot-bg);
         font-family:
-          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          'Plus Jakarta Sans',
+          -apple-system,
+          BlinkMacSystemFont,
+          'PingFang SC',
+          'Hiragino Sans GB',
+          'Segoe UI',
+          Roboto,
+          sans-serif;
       }
     </style>
     <link rel="icon" type="image/png" href="%BASE_URL%images/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Running Page</title>
+    <title>HosakaSu · Running Page</title>
   </head>
   <body>
     <div id="root"></div>

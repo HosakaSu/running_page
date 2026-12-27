@@ -9,6 +9,10 @@ import {
 } from '../core/activityIndex';
 import { useLocale } from '../hooks/useLocale';
 import { useTheme } from '../hooks/useTheme';
+import {
+  useColorPalette,
+  type ColorPaletteDefinition,
+} from '../core/colorPalette';
 import { GOALS, DEFAULT_GOAL } from '../config';
 
 interface StatsCardsProps {
@@ -23,7 +27,11 @@ function toLocalDateStr(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function dayColor(acts: Activity[], dark: boolean): string {
+function dayColor(
+  acts: Activity[],
+  dark: boolean,
+  paletteDef: ColorPaletteDefinition
+): string {
   if (acts.length === 0) return '';
   let maxDist = -1;
   let domType = acts[0].type;
@@ -33,9 +41,8 @@ function dayColor(acts: Activity[], dark: boolean): string {
       domType = acts[i].type;
     }
   }
-  if (!dark) return domType === 'Run' ? '#2f739b' : '#5c7c8d';
-  if (domType === 'Run') return '#f97316';
-  return 'var(--color-text)';
+  const streakColors = dark ? paletteDef.streakDark : paletteDef.streakLight;
+  return domType === 'Run' ? streakColors.runDay : streakColors.otherDay;
 }
 
 export const StatsCards = memo(function StatsCards({
@@ -47,6 +54,7 @@ export const StatsCards = memo(function StatsCards({
 }: StatsCardsProps) {
   const { t, locale } = useLocale();
   const { dark } = useTheme();
+  const { paletteDef } = useColorPalette();
   const goal = GOALS[filter] ?? DEFAULT_GOAL;
   const yearGoalMeters = goal.unit === 'time' ? 0 : goal.yearly * 1000;
   const monthGoalMeters = goal.unit === 'time' ? 0 : goal.monthly * 1000;
@@ -265,27 +273,51 @@ export const StatsCards = memo(function StatsCards({
       ? ['一', '二', '三', '四', '五', '六', '日']
       : ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
+  const yearPct = Math.round(
+    goal.unit === 'time'
+      ? (stats.yearSeconds / (yearGoalMins * 60)) * 100
+      : (stats.yearDistance / yearGoalMeters) * 100
+  );
+  const monthPct = Math.round(
+    goal.unit === 'time'
+      ? (stats.monthSeconds / (monthGoalMins * 60)) * 100
+      : (stats.monthDistance / monthGoalMeters) * 100
+  );
+  const weekPct = Math.round(
+    goal.unit === 'time'
+      ? (stats.weekSeconds / (weekGoalMins * 60)) * 100
+      : (stats.weekDistance / weekGoalMeters) * 100
+  );
+  const flameColor = dark
+    ? paletteDef.streakDark.flame
+    : paletteDef.streakLight.flame;
+
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-[1fr_1fr_1fr_1.6fr]">
       {/* Yearly Goal */}
-      <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 hover:border-[var(--color-accent)]/30 hover:bg-[var(--color-accent)]/5 hover:shadow-[var(--color-accent)]/5 hover:shadow-lg">
-        <p className="mb-2 flex items-center gap-1.5 text-xs tracking-wider text-[var(--color-muted)] uppercase">
-          <svg
-            className="h-3.5 w-3.5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-            />
-          </svg>
-          {t('yearlyGoal')}
-        </p>
-        <p className="font-mono text-3xl font-bold whitespace-nowrap">
+      <div className="dash-card dash-card-interactive rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <p className="flex items-center gap-1.5 text-xs tracking-wider text-[var(--color-muted)] uppercase">
+            <svg
+              className="h-3.5 w-3.5 text-[var(--color-accent)]"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+              />
+            </svg>
+            {t('yearlyGoal')}
+          </p>
+          <span className="rounded-full bg-[var(--color-accent)]/12 px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--color-accent)]">
+            {yearPct}%
+          </span>
+        </div>
+        <p className="font-mono text-3xl font-bold whitespace-nowrap tabular-nums">
           {goal.unit === 'time'
             ? formatHours(stats.yearSeconds)
             : formatDistance(stats.yearDistance)}
@@ -298,9 +330,9 @@ export const StatsCards = memo(function StatsCards({
         </p>
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[var(--color-border)]">
           <div
-            className="h-full rounded-full bg-[var(--color-accent)] transition-all"
+            className="accent-bar h-full rounded-full transition-all"
             style={{
-              width: `${Math.min(goal.unit === 'time' ? (stats.yearSeconds / (yearGoalMins * 60)) * 100 : (stats.yearDistance / yearGoalMeters) * 100, 100)}%`,
+              width: `${Math.min(yearPct, 100)}%`,
             }}
           />
         </div>
@@ -321,10 +353,10 @@ export const StatsCards = memo(function StatsCards({
             </svg>
             {stats.yearCount} {unit}
           </span>
-          <span>{formatHours(stats.yearSeconds)}</span>
+          <span className="font-mono">{formatHours(stats.yearSeconds)}</span>
         </div>
         <p
-          className={`mt-1.5 text-xs ${stats.yearDiff >= 0 ? 'text-emerald-500' : 'text-red-400'}`}
+          className={`mt-1.5 text-xs ${stats.yearDiff >= 0 ? 'text-emerald-500' : 'text-rose-400'}`}
         >
           {stats.yearDiff >= 0 ? '↗' : '↘'}{' '}
           {goal.unit === 'time'
@@ -335,24 +367,29 @@ export const StatsCards = memo(function StatsCards({
       </div>
 
       {/* Monthly Goal */}
-      <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 hover:border-[var(--color-accent)]/30 hover:bg-[var(--color-accent)]/5 hover:shadow-[var(--color-accent)]/5 hover:shadow-lg">
-        <p className="mb-2 flex items-center gap-1.5 text-xs tracking-wider text-[var(--color-muted)] uppercase">
-          <svg
-            className="h-3.5 w-3.5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-            />
-          </svg>
-          {t('monthlyGoal')}
-        </p>
-        <p className="font-mono text-3xl font-bold whitespace-nowrap">
+      <div className="dash-card dash-card-interactive rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <p className="flex items-center gap-1.5 text-xs tracking-wider text-[var(--color-muted)] uppercase">
+            <svg
+              className="h-3.5 w-3.5 text-[var(--color-accent)]"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+              />
+            </svg>
+            {t('monthlyGoal')}
+          </p>
+          <span className="rounded-full bg-[var(--color-accent)]/12 px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--color-accent)]">
+            {monthPct}%
+          </span>
+        </div>
+        <p className="font-mono text-3xl font-bold whitespace-nowrap tabular-nums">
           {goal.unit === 'time'
             ? formatHours(stats.monthSeconds)
             : formatDistance(stats.monthDistance)}
@@ -365,9 +402,9 @@ export const StatsCards = memo(function StatsCards({
         </p>
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[var(--color-border)]">
           <div
-            className="h-full rounded-full bg-[var(--color-accent)] transition-all"
+            className="accent-bar h-full rounded-full transition-all"
             style={{
-              width: `${Math.min(goal.unit === 'time' ? (stats.monthSeconds / (monthGoalMins * 60)) * 100 : (stats.monthDistance / monthGoalMeters) * 100, 100)}%`,
+              width: `${Math.min(monthPct, 100)}%`,
             }}
           />
         </div>
@@ -388,10 +425,10 @@ export const StatsCards = memo(function StatsCards({
             </svg>
             {stats.monthCount} {unit}
           </span>
-          <span>{formatHours(stats.monthSeconds)}</span>
+          <span className="font-mono">{formatHours(stats.monthSeconds)}</span>
         </div>
         <p
-          className={`mt-1.5 text-xs ${stats.monthDiff >= 0 ? 'text-emerald-500' : 'text-red-400'}`}
+          className={`mt-1.5 text-xs ${stats.monthDiff >= 0 ? 'text-emerald-500' : 'text-rose-400'}`}
         >
           {stats.monthDiff >= 0 ? '↗' : '↘'}{' '}
           {goal.unit === 'time'
@@ -402,24 +439,29 @@ export const StatsCards = memo(function StatsCards({
       </div>
 
       {/* Weekly Goal */}
-      <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 hover:border-[var(--color-accent)]/30 hover:bg-[var(--color-accent)]/5 hover:shadow-[var(--color-accent)]/5 hover:shadow-lg">
-        <p className="mb-2 flex items-center gap-1.5 text-xs tracking-wider text-[var(--color-muted)] uppercase">
-          <svg
-            className="h-3.5 w-3.5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-            />
-          </svg>
-          {locale === 'zh' ? '周目标' : 'WEEKLY GOAL'}
-        </p>
-        <p className="font-mono text-3xl font-bold whitespace-nowrap">
+      <div className="dash-card dash-card-interactive rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <p className="flex items-center gap-1.5 text-xs tracking-wider text-[var(--color-muted)] uppercase">
+            <svg
+              className="h-3.5 w-3.5 text-[var(--color-accent)]"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
+            {locale === 'zh' ? '周目标' : 'WEEKLY GOAL'}
+          </p>
+          <span className="rounded-full bg-[var(--color-accent)]/12 px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--color-accent)]">
+            {weekPct}%
+          </span>
+        </div>
+        <p className="font-mono text-3xl font-bold whitespace-nowrap tabular-nums">
           {goal.unit === 'time'
             ? formatHours(stats.weekSeconds)
             : formatDistance(stats.weekDistance)}
@@ -429,9 +471,9 @@ export const StatsCards = memo(function StatsCards({
         </p>
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[var(--color-border)]">
           <div
-            className="h-full rounded-full bg-[var(--color-accent)] transition-all"
+            className="accent-bar h-full rounded-full transition-all"
             style={{
-              width: `${Math.min(goal.unit === 'time' ? (stats.weekSeconds / (weekGoalMins * 60)) * 100 : (stats.weekDistance / weekGoalMeters) * 100, 100)}%`,
+              width: `${Math.min(weekPct, 100)}%`,
             }}
           />
         </div>
@@ -452,10 +494,10 @@ export const StatsCards = memo(function StatsCards({
             </svg>
             {stats.weekCount} {unit}
           </span>
-          <span>{formatHours(stats.weekSeconds)}</span>
+          <span className="font-mono">{formatHours(stats.weekSeconds)}</span>
         </div>
         <p
-          className={`mt-1.5 text-xs ${stats.weekDiff >= 0 ? 'text-emerald-500' : 'text-red-400'}`}
+          className={`mt-1.5 text-xs ${stats.weekDiff >= 0 ? 'text-emerald-500' : 'text-rose-400'}`}
         >
           {stats.weekDiff >= 0 ? '↗' : '↘'}{' '}
           {goal.unit === 'time'
@@ -466,10 +508,10 @@ export const StatsCards = memo(function StatsCards({
       </div>
 
       {/* Streak */}
-      <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5 hover:border-[var(--color-accent)]/30 hover:bg-[var(--color-accent)]/5 hover:shadow-[var(--color-accent)]/5 hover:shadow-lg">
+      <div className="dash-card dash-card-interactive rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5">
         <p className="mb-2 flex items-center gap-1.5 text-xs tracking-wider text-[var(--color-muted)] uppercase">
           <svg
-            className="h-3.5 w-3.5"
+            className="h-3.5 w-3.5 text-[var(--color-accent-2)]"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -489,7 +531,7 @@ export const StatsCards = memo(function StatsCards({
           {t('streak')}
         </p>
         <div className="flex items-baseline gap-3">
-          <p className="font-mono text-3xl font-bold">
+          <p className="font-mono text-3xl font-bold tabular-nums">
             {stats.currentStreak}
             <span className="ml-1 text-base font-normal text-[var(--color-muted)]">
               {t('days')}
@@ -502,7 +544,8 @@ export const StatsCards = memo(function StatsCards({
           <div className="flex shrink-0 flex-col items-center gap-0">
             <div className="relative h-9 w-9">
               <svg
-                className={`h-9 w-9 ${dark ? 'text-[#f97316]' : 'text-[#0c4a6e]'}`}
+                className="h-9 w-9"
+                style={{ color: flameColor }}
                 viewBox="0 0 24 24"
                 fill="currentColor"
               >
@@ -518,7 +561,7 @@ export const StatsCards = memo(function StatsCards({
           </div>
           <div className="flex flex-1 items-center gap-1.5">
             {stats.weekDays.map((wd, i) => {
-              const color = dayColor(wd.acts, dark);
+              const color = dayColor(wd.acts, dark, paletteDef);
               return (
                 <div
                   key={wd.key}

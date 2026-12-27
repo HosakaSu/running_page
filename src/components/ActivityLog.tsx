@@ -91,7 +91,7 @@ export const ActivityLog = memo(function ActivityLog({
     <div
       aria-label={t('activityLog')}
       role="region"
-      className="activity-log-card rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 sm:p-6"
+      className="dash-card activity-log-card rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 sm:p-6"
     >
       {/* Header */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">

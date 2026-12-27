@@ -70,41 +70,102 @@
 
 /* 2. Manual Override (Higher Priority) */
 .classic-theme[data-theme='light'] {
-  --color-brand: var(--color-sky-900);
-  --color-secondary: var(--color-sky-800);
-  --color-bg: var(--color-neutral-100);
-  --color-tx: var(--color-sky-900);
-  --color-hr: var(--color-neutral-300);
-  --color-selected: var(--color-sky-900);
-  --color-run-date: var(--color-neutral-800);
-  --color-run-table-thead: var(--color-neutral-800);
-  --color-run-row-hover-background: var(--color-neutral-200);
-  --color-activity-card: var(--color-neutral-300);
+  --color-brand: #0d7490;
+  --color-secondary: #0f766e;
+  --color-bg: #f2f6fa;
+  --color-tx: #0f1f33;
+  --color-hr: #d5e1ee;
+  --color-selected: #0d7490;
+  --color-run-date: #1e293b;
+  --color-run-table-thead: #334155;
+  --color-run-row-hover-background: #e5eef6;
+  --color-activity-card: #dbe6f0;
   --svg-color-inactive-cell: var(--color-activity-card);
-  --svg-color-active-cell: #4dd2ff;
-  --svg-special-color: #eab308;
-  --svg-special-color2: #ef4444;
+  --svg-color-active-cell: #0d7490;
+  --svg-special-color: #e05336;
+  --svg-special-color2: #c02646;
   --font-sans: 'IBM Plex Sans', sans-serif;
   --font-mono: 'IBM Plex Mono', monospace;
 }
 
 .classic-theme[data-theme='dark'] {
-  /* const nike = 'rgb(224,237,94)'; */
-  --color-brand: #e0ed5e;
-  --color-secondary: #ccd94a;
-  --color-bg: var(--color-neutral-900);
+  --color-brand: #2dd4bf;
+  --color-secondary: #5eead4;
+  --color-bg: #0a101a;
   --color-tx: var(--color-brand);
-  --color-hr: var(--color-red-500);
+  --color-hr: #ff6b4a;
   --color-selected: var(--color-brand);
-  --color-run-date: var(--color-neutral-300);
-  --color-run-table-thead: var(--color-zinc-300);
-  --color-run-row-hover-background: var(--color-neutral-800);
-  --color-activity-card: var(--color-neutral-700);
-  --svg-color-active-cell: #4dd2ff;
-  --svg-special-color: #f7d02c;
-  --svg-special-color2: #f56c6c;
+  --color-run-date: #cbd5e1;
+  --color-run-table-thead: #94a3b8;
+  --color-run-row-hover-background: #132033;
+  --color-activity-card: #1a2940;
+  --svg-color-active-cell: #2dd4bf;
+  --svg-special-color: #ff6b4a;
+  --svg-special-color2: #f43f5e;
   --font-sans: 'IBM Plex Sans', sans-serif;
   --font-mono: 'IBM Plex Mono', monospace;
+}
+
+/* Palette overrides for Classic theme */
+[data-palette='terracotta'] .classic-theme[data-theme='dark'] {
+  --color-brand: #f0b37e;
+  --color-secondary: #f6c88a;
+  --color-bg: #14100e;
+  --color-hr: #ea5b3c;
+  --color-run-row-hover-background: #221b17;
+  --color-activity-card: #2c221d;
+  --svg-color-active-cell: #f0b37e;
+  --svg-special-color: #ea5b3c;
+}
+[data-palette='terracotta'] .classic-theme[data-theme='light'] {
+  --color-brand: #b44428;
+  --color-secondary: #8c2f17;
+  --color-bg: #f7f3ec;
+  --color-tx: #251c16;
+  --color-run-row-hover-background: #ece5d9;
+  --color-activity-card: #dfd5c7;
+  --svg-color-active-cell: #b44428;
+  --svg-special-color: #2c6a52;
+}
+[data-palette='aurora'] .classic-theme[data-theme='dark'] {
+  --color-brand: #a78bfa;
+  --color-secondary: #c4b5fd;
+  --color-bg: #0c0e1a;
+  --color-hr: #34d399;
+  --color-run-row-hover-background: #191d36;
+  --color-activity-card: #222747;
+  --svg-color-active-cell: #a78bfa;
+  --svg-special-color: #34d399;
+}
+[data-palette='aurora'] .classic-theme[data-theme='light'] {
+  --color-brand: #5b46e5;
+  --color-secondary: #4338ca;
+  --color-bg: #f4f5fb;
+  --color-tx: #171a2e;
+  --color-run-row-hover-background: #e7eaf7;
+  --color-activity-card: #dadff0;
+  --svg-color-active-cell: #5b46e5;
+  --svg-special-color: #059669;
+}
+[data-palette='cyber'] .classic-theme[data-theme='dark'] {
+  --color-brand: #d4ff1a;
+  --color-secondary: #c4eb16;
+  --color-bg: #101214;
+  --color-hr: #ff6a1a;
+  --color-run-row-hover-background: #1c2026;
+  --color-activity-card: #282d35;
+  --svg-color-active-cell: #d4ff1a;
+  --svg-special-color: #ff6a1a;
+}
+[data-palette='cyber'] .classic-theme[data-theme='light'] {
+  --color-brand: #1e3a5f;
+  --color-secondary: #163d61;
+  --color-bg: #f3f4f2;
+  --color-tx: #181c1a;
+  --color-run-row-hover-background: #e5e8e4;
+  --color-activity-card: #d7dad5;
+  --svg-color-active-cell: #1e3a5f;
+  --svg-special-color: #ea580c;
 }
 
 @layer base {

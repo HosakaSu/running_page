@@ -21,6 +21,10 @@ locale: zh
 # 默认主题：system（跟随系统）| light（浅色）| dark（深色）
 theme: dark
 
+# 默认配色方案：midnight（星夜海风）| terracotta（暮色跑道）| aurora（极光冰原）| cyber（暗夜荧光）
+# 页面顶部栏可实时切换并自动记忆，无需重新构建；也可通过 ?palette=terracotta 指定
+color_palette: midnight
+
 # ── 主题预设 ──────────────────────────────────────────────────────────────────
 # 默认界面主题：dashboard（3.0 Dashboard 风格）| classic（旧版多页面风格）| 自定义主题名
 # 页面顶部栏可实时切换主题并自动记忆，无需重新构建；也可通过 ?theme=classic 指定

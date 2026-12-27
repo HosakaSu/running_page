@@ -19,6 +19,7 @@ import {
 import { useActivityPolylines } from '../hooks/useActivities';
 import { RouteLoadError } from './RouteLoadError';
 import { useLocale } from '../hooks/useLocale';
+import { useColorPalette } from '../core/colorPalette';
 import { fallbackBrandMapStyle, useBrandMapStyle } from '../core/mapStyle';
 import './RouteMap.css';
 
@@ -90,6 +91,7 @@ export function RouteMapCanvas({
 }: RouteMapProps) {
   const { locale } = useLocale();
   const zh = locale === 'zh';
+  const { palette, paletteDef } = useColorPalette();
   const { ready: polylinesReady, error: routeError } = useActivityPolylines();
   const panelRef = useRef<HTMLElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -105,14 +107,15 @@ export function RouteMapCanvas({
     style: brandStyle,
     error: styleError,
     retry,
-  } = useBrandMapStyle(dark !== false);
+  } = useBrandMapStyle(dark !== false, undefined, palette);
   const status = styleError ? 'error' : brandStyle ? mapStatus : 'loading';
   const style = useMemo(
     () =>
-      (brandStyle ?? fallbackBrandMapStyle(dark !== false)) as Parameters<
+      (brandStyle ??
+        fallbackBrandMapStyle(dark !== false, palette)) as Parameters<
         MapLibreMap['setStyle']
       >[0],
-    [brandStyle, dark]
+    [brandStyle, dark, palette]
   );
 
   const displayActivity = useMemo(
@@ -179,18 +182,20 @@ export function RouteMapCanvas({
   const drawRoutes = useCallback(() => {
     const map = mapRef.current;
     if (!map || !styleReadyRef.current) return;
+    const isDark = dark !== false;
+    const routeColors = isDark ? paletteDef.routeDark : paletteDef.routeLight;
     const lineColor: Parameters<MapLibreMap['setPaintProperty']>[2] = [
       'match',
       ['get', 'type'],
       'Run',
-      dark === false ? '#2f6f8f' : '#f97316',
+      routeColors.Run,
       'Ride',
-      dark === false ? '#467ea2' : '#3b82f6',
+      routeColors.Ride,
       'Walk',
-      dark === false ? '#4d8a6d' : '#22c55e',
+      routeColors.Walk,
       'Workout',
-      dark === false ? '#64748b' : '#4dd2ff',
-      dark === false ? '#64748b' : '#4dd2ff',
+      routeColors.Workout,
+      routeColors.Other,
     ];
     const source = map.getSource('routes') as GeoJSONSource | undefined;
     if (source) {
@@ -208,6 +213,16 @@ export function RouteMapCanvas({
       });
       lastUploadedRoutesRef.current = routes;
       map.addLayer({
+        id: 'routes-glow',
+        type: 'line',
+        source: 'routes',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': lineColor,
+          'line-blur': 4,
+        },
+      });
+      map.addLayer({
         id: 'routes',
         type: 'line',
         source: 'routes',
@@ -215,18 +230,31 @@ export function RouteMapCanvas({
         paint: { 'line-color': lineColor },
       });
     }
+    if (map.getLayer('routes-glow')) {
+      map.setPaintProperty('routes-glow', 'line-color', lineColor);
+      map.setPaintProperty(
+        'routes-glow',
+        'line-width',
+        selectedActivity ? 10 : 5
+      );
+      map.setPaintProperty(
+        'routes-glow',
+        'line-opacity',
+        isDark ? (selectedActivity ? 0.36 : 0.16) : selectedActivity ? 0.18 : 0
+      );
+    }
     map.setPaintProperty('routes', 'line-color', lineColor);
-    map.setPaintProperty('routes', 'line-width', selectedActivity ? 4 : 2);
+    map.setPaintProperty('routes', 'line-width', selectedActivity ? 3.5 : 2);
     map.setPaintProperty(
       'routes',
       'line-opacity',
-      selectedActivity ? 1 : dark === false ? 0.85 : 0.7
+      selectedActivity ? 1 : isDark ? 0.78 : 0.85
     );
     if (fittedRef.current !== routes && routes.length > 0) {
       fittedRef.current = routes;
       fitRoutes();
     }
-  }, [routes, selectedActivity, fitRoutes, dark]);
+  }, [routes, selectedActivity, fitRoutes, dark, paletteDef]);
 
   useEffect(() => {
     if (!containerRef.current || !panelRef.current) return;

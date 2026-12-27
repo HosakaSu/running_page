@@ -105,7 +105,7 @@ export const CalendarWidget = memo(function CalendarWidget({
   return (
     <section
       aria-label={zh ? '活动日历' : 'Activity calendar'}
-      className="w-full min-w-0 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4"
+      className="dash-card w-full min-w-0 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold">{monthLabel}</h2>

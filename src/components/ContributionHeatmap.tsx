@@ -27,6 +27,7 @@ import {
 } from '../core/activityIndex';
 import { useLocale } from '../hooks/useLocale';
 import { useTheme } from '../hooks/useTheme';
+import { useColorPalette, type HeatmapPaletteSet } from '../core/colorPalette';
 
 const MAX_VISIBLE_YEARS = 10;
 const HEATMAP_GAP = 3;
@@ -84,20 +85,6 @@ function toDisplayType(type: string): DisplayType {
   return 'Training';
 }
 
-const TYPE_PALETTES: Record<string, string[]> = {
-  Run: ['#fed7aa', '#fb923c', '#f97316', '#ea580c'],
-  Ride: ['#bfdbfe', '#60a5fa', '#3b82f6', '#2563eb'],
-  Hike: ['#bbf7d0', '#4ade80', '#22c55e', '#16a34a'],
-  Training: ['#fce7f3', '#f9a8d4', '#ec4899', '#db2777'],
-};
-
-const LIGHT_TYPE_PALETTES: Record<string, string[]> = {
-  Run: ['#cfe2ee', '#84b0cc', '#3580a8', '#0c4a6e'],
-  Ride: ['#d3e2ee', '#8ab0ca', '#467ea2', '#234f70'],
-  Hike: ['#d6e5dc', '#94bba5', '#578e73', '#2e5c46'],
-  Training: ['#e3e1ea', '#b9b4cb', '#7d7599', '#4b4368'],
-};
-
 const TYPE_LABELS: Record<string, { zh: string; en: string }> = {
   Run: { zh: '跑步', en: 'Run' },
   Ride: { zh: '骑行', en: 'Ride' },
@@ -111,36 +98,34 @@ const TYPE_LABELS: Record<string, { zh: string; en: string }> = {
 
 function emptyCellColor(dark: boolean): string {
   return dark
-    ? 'var(--color-border)'
-    : 'color-mix(in srgb, var(--color-border) 28%, var(--color-card))';
+    ? 'color-mix(in srgb, var(--color-border) 68%, var(--color-card))'
+    : 'color-mix(in srgb, var(--color-border) 32%, var(--color-card))';
 }
 
 function getColor(
   distance: number,
   max: number,
   filter: SportFilter,
-  dark: boolean
+  dark: boolean,
+  palettes: HeatmapPaletteSet
 ): string {
   if (distance === 0) return emptyCellColor(dark);
   const level = Math.ceil(Math.min(distance / max, 1) * 4);
-  const palettes = dark ? TYPE_PALETTES : LIGHT_TYPE_PALETTES;
   const palette =
     filter === 'all'
-      ? dark
-        ? ['#eef2bd', '#dce68a', '#b7c64b', '#879629']
-        : palettes.Run
-      : (palettes[filter] ?? palettes.Run);
+      ? palettes.Run
+      : (palettes[filter as keyof HeatmapPaletteSet] ?? palettes.Run);
   return palette[level - 1] ?? palette[0];
 }
 
 function getColorAll(
   typeRatio: number,
-  displayType: string,
-  dark: boolean
+  displayType: DisplayType,
+  dark: boolean,
+  palettes: HeatmapPaletteSet
 ): string {
   if (typeRatio === 0) return emptyCellColor(dark);
   const level = Math.ceil(Math.min(typeRatio, 1) * 4);
-  const palettes = dark ? TYPE_PALETTES : LIGHT_TYPE_PALETTES;
   const palette = palettes[displayType] ?? palettes.Training;
   return palette[level - 1] ?? palette[0];
 }
@@ -355,6 +340,10 @@ export const ContributionHeatmap = memo(function ContributionHeatmap({
 }: HeatmapProps) {
   const { t, locale } = useLocale();
   const { dark } = useTheme();
+  const { paletteDef } = useColorPalette();
+  const heatmapPalettes = dark
+    ? paletteDef.heatmapDark
+    : paletteDef.heatmapLight;
   const allYears = useMemo(() => getAvailableYears(activities), [activities]);
   const [selectedYear, setSelectedYear] = useState<number | 'all'>(defaultYear);
   const [lastSpecificYear, setLastSpecificYear] = useState<number>(defaultYear);
@@ -532,7 +521,7 @@ export const ContributionHeatmap = memo(function ContributionHeatmap({
       ref={captureRef}
       role="region"
       aria-label={heatmapTitle}
-      className="heatmap-card overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5"
+      className="dash-card heatmap-card overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5"
     >
       {/* Header */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -756,8 +745,19 @@ export const ContributionHeatmap = memo(function ContributionHeatmap({
                             day.distance === 0
                               ? emptyColor
                               : isAll
-                                ? getColorAll(day.typeRatio, day.domType, dark)
-                                : getColor(day.distance, max, filter, dark);
+                                ? getColorAll(
+                                    day.typeRatio,
+                                    day.domType,
+                                    dark,
+                                    heatmapPalettes
+                                  )
+                                : getColor(
+                                    day.distance,
+                                    max,
+                                    filter,
+                                    dark,
+                                    heatmapPalettes
+                                  );
                           return (
                             <button
                               type="button"
@@ -843,7 +843,7 @@ export const ContributionHeatmap = memo(function ContributionHeatmap({
               className="flex items-center gap-1.5 text-[11px] text-[var(--color-muted)]"
             >
               <span className="flex gap-[2px]">
-                {(dark ? TYPE_PALETTES : LIGHT_TYPE_PALETTES)[tp].map((c) => (
+                {heatmapPalettes[tp].map((c) => (
                   <span
                     key={c}
                     className="inline-block h-2.5 w-2.5 rounded-sm"
@@ -868,7 +868,8 @@ export const ContributionHeatmap = memo(function ContributionHeatmap({
                     ratio * (yearData[0]?.max || 1),
                     yearData[0]?.max || 1,
                     filter,
-                    dark
+                    dark,
+                    heatmapPalettes
                   ),
                 }}
               />

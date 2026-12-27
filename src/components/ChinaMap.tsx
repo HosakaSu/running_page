@@ -147,7 +147,7 @@ export const ChinaMap = memo(function ChinaMap({
     <div
       role="region"
       aria-label={locale === 'zh' ? '足迹地图' : 'Footprint map'}
-      className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5"
+      className="dash-card rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-5"
     >
       {/* Header */}
       <div className="mb-3 flex items-center justify-between">

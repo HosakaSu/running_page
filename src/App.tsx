@@ -7,6 +7,7 @@ import {
 import { LocaleProvider, useLocale } from './hooks/useLocale';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ThemeProvider } from './core/theme';
+import { ColorPaletteProvider } from './core/colorPalette';
 import { ThemePresetProvider, useThemePreset } from './core/themePreset';
 
 // 主题注册表 — 新增主题时在此处注册，并在 src/themes/ 下创建对应文件夹
@@ -55,11 +56,13 @@ function AppLoading() {
 export default function App() {
   return (
     <ThemeProvider>
-      <LocaleProvider>
-        <ThemePresetProvider>
-          <ThemeContent />
-        </ThemePresetProvider>
-      </LocaleProvider>
+      <ColorPaletteProvider>
+        <LocaleProvider>
+          <ThemePresetProvider>
+            <ThemeContent />
+          </ThemePresetProvider>
+        </LocaleProvider>
+      </ColorPaletteProvider>
     </ThemeProvider>
   );
 }

@@ -18,6 +18,7 @@ import {
 import { clusterTracks } from '../core/clusterTracks';
 import { renderTrackSVGPoints } from '../core/polyline';
 import { useLocale } from '../hooks/useLocale';
+import { useColorPalette, type RoutePalette } from '../core/colorPalette';
 
 type SportType = string;
 const trackPlaceholders = Array.from({ length: 40 }, (_, id) => ({
@@ -87,36 +88,14 @@ const TrackThumb = memo(function TrackThumb({
   );
 });
 
-const TRACK_COLORS = {
-  dark: {
-    Run: '#f97316',
-    RunLong: '#ef4444',
-    Walk: '#22c55e',
-    Workout: '#4dd2ff',
-    Other: '#4dd2ff',
-  },
-  light: {
-    Run: '#2f6f8f',
-    RunLong: '#0c4a6e',
-    Walk: '#4d8a6d',
-    Workout: '#64748b',
-    Other: '#64748b',
-  },
-} as const;
-
-function getTrackColors(dark: boolean) {
-  return dark ? TRACK_COLORS.dark : TRACK_COLORS.light;
-}
-
-function getColor(a: Activity, dark: boolean): string {
-  const colors = getTrackColors(dark);
+function getColor(a: Activity, colors: RoutePalette): string {
   if (a.type === 'Run') {
     return a.distance >= 20000 ? colors.RunLong : colors.Run;
   }
-  return (
-    colors[a.type as keyof typeof colors] ??
-    (a.type === 'Workout' ? colors.Workout : colors.Other)
-  );
+  if (a.type === 'Ride') return colors.Ride;
+  if (a.type === 'Walk') return colors.Walk;
+  if (a.type === 'Workout') return colors.Workout;
+  return colors.Other;
 }
 
 const clusterCache = new WeakMap<
@@ -131,9 +110,10 @@ export function TracksPage({
   onSelectActivity,
 }: TracksPageProps) {
   const { locale } = useLocale();
+  const { paletteDef } = useColorPalette();
   const isDark = dark !== false;
   const { ready: polylinesReady, error: routeError } = useActivityPolylines();
-  const trackColors = getTrackColors(isDark);
+  const trackColors = isDark ? paletteDef.routeDark : paletteDef.routeLight;
   const actIndex = getActivityIndex(activities);
   const allYears = useMemo(() => getAvailableYears(activities), [activities]);
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
@@ -327,7 +307,7 @@ export function TracksPage({
           ref={previewRef}
           className="flex scroll-mt-28 flex-col gap-4 lg:sticky lg:top-24"
         >
-          <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4">
+          <div className="dash-card rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4">
             <p className="mb-3 text-[10px] tracking-wider text-[var(--color-muted)] uppercase">
               {selectedYear ?? (locale === 'zh' ? '全部' : 'Total')}
             </p>
@@ -374,7 +354,7 @@ export function TracksPage({
           </div>
 
           {selectedActivity && (
-            <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-3">
+            <div className="dash-card rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-3">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <p className="text-[10px] tracking-wider text-[var(--color-muted)] uppercase">
                   {locale === 'zh' ? '已选记录' : 'Selected'}
@@ -494,7 +474,7 @@ export function TracksPage({
         <div className="min-w-0">
           <div
             ref={captureRef}
-            className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4"
+            className="dash-card rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4"
           >
             <div className="mb-4 flex flex-wrap items-center gap-1.5 border-b border-[var(--color-border)] pb-3">
               {totalYearPages > 1 && (
@@ -694,7 +674,7 @@ export function TracksPage({
                   <div key={a.run_id} className="track-cell relative">
                     <TrackThumb
                       activity={a}
-                      color={getColor(a, isDark)}
+                      color={getColor(a, trackColors)}
                       selected={selectedActivity?.run_id === a.run_id}
                       dark={isDark}
                       onClick={handleSelectTrack}
